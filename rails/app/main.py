@@ -1,8 +1,10 @@
-import argparse
+import os
 import json
 import time
+import pathlib
+import argparse
 from datetime import datetime
-import os
+
 from get_csrf import get_csrf_token
 from fetch_data import fetch_data
 
