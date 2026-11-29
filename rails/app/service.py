@@ -1,7 +1,9 @@
 import os
 import json
 import time
+import random
 from datetime import datetime
+from datetime import date, timedelta
 from dotenv import load_dotenv
 
 from get_csrf import get_csrf_token
@@ -15,24 +17,35 @@ def main(
         creds_path,
         token_path,
         folder_id,
+        next_xdays,
+        port,
         ):
 
+    today = date.today()
+    next_days = [
+        (today + timedelta(days=i)).isoformat()
+        for i in range(1, next_xdays+1)
+    ]
+    print(f"[-] Taking the results for the next {next_xdays} days.")
+
     # Construct payload
-    depDate = "2026-12-22"
     depStationCode = "2900700"
     arvStationCode = "2900000"
     routeType = "INTERCITY"
-
-    payload = {
-            "directions":{
-                "forward":{
-                    "date": depDate,
-                    "depStationCode":depStationCode,
-                    "arvStationCode":arvStationCode,
-                    }
-                },
-            "routeType":routeType
-            }
+    # depDate = "2026-12-22"
+    payloads = []
+    for depDate in next_days:
+        payload = {
+                "directions":{
+                    "forward":{
+                        "date": depDate,
+                        "depStationCode":depStationCode,
+                        "arvStationCode":arvStationCode,
+                        }
+                    },
+                "routeType":routeType
+                }
+        payloads.append(payload)
 
     # Getting the saved CSRF token
     print("[-] Loading the saved CSRF token if exists...")
@@ -44,44 +57,65 @@ def main(
         print("[-] Saved CSRF token doesn't exist, issuing new CSRF token...")
         csrf_token = get_csrf_token()
 
-    print(f"[-] Waiting {5} seconds to not to trigger anything...")
-    time.sleep(5)
+    wait_time = random.uniform(2, 6)
+    print(f"[-] Waiting {wait_time} seconds to not to trigger anything...")
+    time.sleep(wait_time)
 
     # Establishing connections with the server and getting the data
+    results = []
     now = datetime.now().isoformat()
-    def get_data(csrf_token, i):
+    def get_data(csrf_token, payload, i):
         if i <= 1:
-            print("[-] Making a post request to the backend api...")
+            print("[-] Retrieving query data...")
             response = fetch_data(csrf_token, payload)
             print("[-] Status code:", response.status_code)
 
-            # Pass the response json to google_api
+            # Collect the next x days query results
             if response.status_code == 200:
-                json_data = json.dumps(response.json(), indent=4)
                 filename = f"search_res_{now}.json"
-                print(f"[+] Passing {filename} to google_api module.")
-                connect(creds_path=creds_path, token_path=token_path, folder_id=folder_id, filename=filename, json_data=json_data)
+                result_for = payload["directions"]["forward"]["date"]
+                json_data = json.dumps(response.json(), indent=4)
+                meta_data = {
+                        "filename": filename,
+                        "on_day_x": result_for,
+                        "data": json_data,
+                }
+                results.append(meta_data)
 
             elif response.status_code in (400, 401, 403, 419):
                 print("[!] Possible CSRF token expiration. Issuing new CSRF token...")
                 csrf_token = get_csrf_token()
                 print("[-] Re-tring to get the data...")
-                get_data(csrf_token, i)
+                get_data(csrf_token, payload, i)
             else:
                 print("[!] Failed to establish communication with the backend api, can't be helped.")
         else:
             print("[!] Failed to establish communication with the backend api, can't be helped.")
             exit()
 
-    get_data(csrf_token, i=0)
+    for payload in payloads:
+        wait_time = random.uniform(1, 4)
+        time.sleep(wait_time)
+        get_data(csrf_token, payload, i=0)
+
+    print("[-] Google Drive module...")
+    connect(
+        creds_path=creds_path,
+        token_path=token_path,
+        folder_id=folder_id,
+        next_xdays_data=results,
+        port=port,
+    )
 
 
 if __name__ == "__main__":
     start = time.time()
     main(
-            creds_path = "session/credentials.json",
-            token_path = "session/token.json",
+            creds_path = os.getenv("CREDS_PATH"),
+            token_path = os.getenv("TOKEN_PATH"),
             folder_id = os.getenv("DRIVE_FOLDER_ID"),
+            next_xdays = int(os.getenv("NEXT_XDAYS", 5)), 
+            port = int(os.getenv("OAUTH_PORT", 8400)),
     )
     runtime = time.time() - start
     print(f"[-] Total runtime: {runtime:.2f} seconds.")
