@@ -1,6 +1,7 @@
 import argparse
 import json
 import time
+from datetime import datetime
 import os
 from get_csrf import get_csrf_token
 from fetch_data import fetch_data
@@ -28,7 +29,7 @@ def main():
     parser.add_argument(
         "-d",
         "--date",
-        default="2026-11-22",
+        default="2026-12-22",
         help=(
             "Departure date in YYYY-MM-DD format, e.g. 2026-11-22 for Nov 22 (default: 2026-11-22)"
         ),
@@ -78,6 +79,7 @@ def main():
     time.sleep(args.wait)
 
     # Establishing connections with the server and getting the data
+    now = datetime.now().isoformat()
     def get_data(csrf_token, i):
         if i <= 1:
             print("[-] Making a post request to the backend api...")
@@ -85,9 +87,9 @@ def main():
             print("[-] Status code:", response.status_code)
 
             if response.status_code == 200:
-                with open("data/search_results.json", "w") as f:
+                with open(f"data/search_res_{now}.json", "w") as f:
                     json.dump(response.json(), f, indent=4)
-                print("[+] Saved: data/search_results.json")
+                print(f"[+] Saved: data/search_res_{now}.json")
 
             elif response.status_code in (400, 401, 403, 419):
                 print("[!] Possible CSRF token expiration. Issuing new CSRF token...")
