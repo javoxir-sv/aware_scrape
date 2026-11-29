@@ -55,7 +55,7 @@ def upload_data(service, json_data, filename, folder_id):
     media = MediaIoBaseUpload(stream, mimetype="application/json", resumable=True)
 
     metadata = {
-            "name": f"{filename}.json",
+            "name": filename,
             "parents": [folder_id],
     }
 
