@@ -37,6 +37,7 @@ def main(
         creds_path, token_path,
         folder_id, next_xdays, port,
     ):
+    start = time.time()
 
     logger.info("Starting scheduled task...")
 
@@ -125,11 +126,12 @@ def main(
         next_xdays_data=results,
         port=port,
     )
+    runtime = time.time() - start
+    print(f"[-] Total runtime: {runtime:.2f} seconds.")
     logger.info("Task executed successfully!")
 
 
 if __name__ == "__main__":
-    start = time.time()
     logger.info("Scheduler started!")
     main(
             creds_path = os.getenv("CREDS_PATH"),
@@ -138,13 +140,16 @@ if __name__ == "__main__":
             next_xdays = int(os.getenv("NEXT_XDAYS", 5)), 
             port = int(os.getenv("OAUTH_PORT", 8000)),
     )
-    runtime = time.time() - start
-    print(f"[-] Total runtime: {runtime:.2f} seconds.")
-    schedule.every(30).minutes.do(main)
+    inteval = int(os.getenv("SCHEDULE_INTERVAL", 30))
+    schedule.every(inteval).minutes.do(main,
+            creds_path = os.getenv("CREDS_PATH"),
+            token_path = os.getenv("TOKEN_PATH"),
+            folder_id = os.getenv("DRIVE_FOLDER_ID"),
+            next_xdays = int(os.getenv("NEXT_XDAYS", 5)), 
+            port = int(os.getenv("OAUTH_PORT", 8000)),
+        )
 
     while True:
         schedule.run_pending()
         time.sleep(10)
-
-
 
