@@ -2,6 +2,8 @@ import os
 import json
 import time
 import random
+import logging
+import schedule
 from datetime import datetime
 from datetime import date, timedelta
 from dotenv import load_dotenv
@@ -12,14 +14,24 @@ from google_api import connect
 
 load_dotenv() 
 
+# fkcing log everything
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s - %(levelname)s - %(message)s",
+    handlers=[
+        logging.StreamHandler(),
+        logging.FileHandler("logs/app.log")
+    ]
+)
+
+logger = logging.getLogger(__name__)
 
 def main(
-        creds_path,
-        token_path,
-        folder_id,
-        next_xdays,
-        port,
-        ):
+        creds_path, token_path,
+        folder_id, next_xdays, port,
+    ):
+
+    logger.info("Starting scheduled task...")
 
     today = date.today()
     next_days = [
@@ -98,7 +110,7 @@ def main(
         time.sleep(wait_time)
         get_data(csrf_token, payload, i=0)
 
-    print("[-] Google Drive module...")
+    print("[-] Loading Google Drive module.")
     connect(
         creds_path=creds_path,
         token_path=token_path,
@@ -106,17 +118,26 @@ def main(
         next_xdays_data=results,
         port=port,
     )
+    logger.info("Task executed successfully!")
 
 
 if __name__ == "__main__":
     start = time.time()
+    logger.info("Scheduler started!")
     main(
             creds_path = os.getenv("CREDS_PATH"),
             token_path = os.getenv("TOKEN_PATH"),
             folder_id = os.getenv("DRIVE_FOLDER_ID"),
             next_xdays = int(os.getenv("NEXT_XDAYS", 5)), 
-            port = int(os.getenv("OAUTH_PORT", 8400)),
+            port = int(os.getenv("OAUTH_PORT", 8000)),
     )
     runtime = time.time() - start
     print(f"[-] Total runtime: {runtime:.2f} seconds.")
+    schedule.every(30).minutes.do(main)
+
+    while True:
+        schedule.run_pending()
+        time.sleep(10)
+
+
 
