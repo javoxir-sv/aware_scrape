@@ -11,8 +11,15 @@ from dotenv import load_dotenv
 from get_csrf import get_csrf_token
 from fetch_data import fetch_data
 from google_api import connect
+from pathlib import Path
 
 load_dotenv() 
+
+# creates a logging directory if not exists
+directory = Path("logs/")
+directory.mkdir(parents=True, exist_ok=True)
+file = Path("logs/app.log")
+file.touch(exist_ok=True)
 
 # fkcing log everything
 logging.basicConfig(
