@@ -84,7 +84,7 @@ def connect(
     if not creds or not creds.valid:
         if creds_path and os.path.exists(creds_path):
             flow = InstalledAppFlow.from_client_secrets_file(str(creds_path), SCOPES)
-            creds = flow.run_local_server(host="0.0.0.0", port=port)
+            creds = flow.run_local_server(port=port, open_browser=False)
 
             save_path = os.path.join(os.path.dirname(creds_path), "token.json")
             with open(save_path, "w") as token_file:
