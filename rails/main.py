@@ -31,7 +31,7 @@ def main():
         "--date",
         default="2026-12-22",
         help=(
-            "Departure date in YYYY-MM-DD format, e.g. 2026-12-22 for Dec 22 (default: 2026-11-22)"
+            "Departure date in YYYY-MM-DD format, e.g. 2026-12-22 for Dec 22 (default: 2026-12-22)"
         ),
     )
     parser.add_argument(
