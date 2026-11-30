@@ -6,4 +6,5 @@ services:
     env_file:
       - .env
     volumes:
-      - ./logs:/app/logs
+      - ./app/logs:/app/logs
+      - ./app/session:/app/session
