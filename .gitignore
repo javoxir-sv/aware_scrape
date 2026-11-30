@@ -226,3 +226,4 @@ __marimo__/
 **/session/
 **/payload/
 **/__pycache__/
+avia/http_query/

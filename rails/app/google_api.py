@@ -1,10 +1,13 @@
 import os
 import io
+from pathlib import Path
 from googleapiclient.discovery import build
 from google.oauth2.credentials import Credentials
 from google_auth_oauthlib.flow import InstalledAppFlow
 from googleapiclient.http import MediaIoBaseUpload
 from googleapiclient.errors import HttpError
+from google.auth.exceptions import RefreshError
+from google.auth.transport.requests import Request
 
 SCOPES = ["https://www.googleapis.com/auth/drive"]
 
@@ -67,6 +70,42 @@ def upload_data(service, json_data, filename, folder_id):
     print(f'[+] File with ID: "{file.get("id")}" has been uploaded.')
 
 
+def load_or_refresh_creds(creds_path, token_path, scopes, port):
+    creds = None
+    token_file_path = Path(token_path) if token_path else None
+    token_updated = False
+
+    if token_file_path and token_file_path.exists():
+        creds = Credentials.from_authorized_user_file(str(token_file_path), scopes)
+        print("[+] Existing token loaded successfully.")
+
+    if creds and creds.expired and creds.refresh_token:
+        try:
+            creds.refresh(Request())
+            token_updated = True
+            print("[+] Access token refreshed.")
+        except RefreshError as exc:
+            print(f"[!] Token refresh failed ({exc}); re-authenticating.")
+            creds = None
+
+    if not creds or not creds.valid:
+        if creds_path and Path(creds_path).exists():
+            flow = InstalledAppFlow.from_client_secrets_file(str(creds_path), scopes)
+            creds = flow.run_local_server(port=port, open_browser=False)
+            token_updated = True
+            print("[+] Authentication successful.")
+        else:
+            print("[!] Error: Valid credentials.json required for first-time authentication.")
+            return None
+
+    if token_updated and token_file_path:
+        token_file_path.parent.mkdir(parents=True, exist_ok=True)
+        token_file_path.write_text(creds.to_json())
+        print(f"[+] Refreshed token saved to: {token_file_path}")
+
+    return creds
+
+
 def connect(
         creds_path,
         token_path,
@@ -74,32 +113,13 @@ def connect(
         next_xdays_data,
         port):
 
-    creds = None
+
     # OAuth token
-    if token_path:
-        if os.path.exists(token_path):
-            creds = Credentials.from_authorized_user_file(str(token_path), SCOPES)
-            print("[+] Existing token loaded successfully.")
-
-    if not creds or not creds.valid:
-        if creds_path and os.path.exists(creds_path):
-            flow = InstalledAppFlow.from_client_secrets_file(str(creds_path), SCOPES)
-            creds = flow.run_local_server(port=port, open_browser=False)
-
-            save_path = os.path.join(os.path.dirname(creds_path), "token.json")
-            with open(save_path, "w") as token_file:
-                token_file.write(creds.to_json())
-            print(
-                f"[+] Authentication successful.\n[+] New token saved to: {
-                    save_path
-                }\n[-] You can reuse the token, it expires at around ~1 hour."
-            )
-        else:
-            print(
-                "[!] Error: Valid credentials.json required for first-time authentication."
-            )
-            print("[!] Use --credentials <path_to_json> to provide it.")
-            return
+    creds = load_or_refresh_creds(
+            creds_path=creds_path,
+            token_path=token_path,
+            scopes=SCOPES,
+            port=port)
 
     # API communication
     try:
