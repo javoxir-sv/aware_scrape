@@ -1,0 +1,10 @@
+services:
+  python-scheduler:
+    build: .
+    container_name: avia-pipeline
+    restart: unless-stopped
+    env_file:
+      - .env
+    volumes:
+      - ./app/logs:/app/logs
+      - ./app/session:/app/session
