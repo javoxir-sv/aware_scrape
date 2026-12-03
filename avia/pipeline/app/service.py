@@ -57,11 +57,6 @@ def main(
         }
         payloads.append(payload)
 
-
-    wait_time = random.uniform(2, 6)
-    print(f"[-] Waiting {wait_time:.4f} seconds to not to trigger anything...")
-    time.sleep(wait_time)
-
     # Establishing connections with the server and getting the data
     results = []
     now = datetime.now().isoformat()
